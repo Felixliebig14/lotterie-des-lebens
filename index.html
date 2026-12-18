@@ -552,6 +552,11 @@ nav{overflow:visible;align-items:center}
 #projekt .lead,#projekt .proj p,#projekt .proj-reflection p{max-width:none;text-align:justify;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;text-align-last:left}
 #projekt .proj-reflection{width:100%;max-width:none}
 @media(max-width:600px){#projekt .lead,#projekt .proj p,#projekt .proj-reflection p{text-align:left}}
+
+/* Direkter QR-Aufruf: ruhige Enthüllung ohne erneute Ziehung. */
+#stage .ticket.dl-direct-reveal{animation:dl-direct-paper 1.15s cubic-bezier(.22,.75,.24,1) both}
+@keyframes dl-direct-paper{0%{opacity:0;transform:translateY(15px)}35%{opacity:.72}100%{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#stage .ticket.dl-direct-reveal{animation:none!important;opacity:1!important;clip-path:none!important;transform:none!important}}
 </style></head><body>
 <div id="dl-reveal" class="dl-reveal" role="dialog" aria-modal="true" aria-labelledby="dl-title" hidden>
   <div class="dl-reveal-inner">
@@ -695,7 +700,8 @@ const QR={"00001":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAkwAAAJMCAIAAAC
 let cur=L[0],cmpId=cur.partner,topic='Alle',query='';
 /* Neuer, eigener Einstieg fuer digitale Ziehungen. Gedruckte Loslinks behalten Vorrang. */
 const dlEntryParams=new URLSearchParams(location.search);
-let dlRandomPending=dlEntryParams.get('zufall')==='1' && !(/^\d{5}$/.test(dlEntryParams.get('los')||'')&&by[dlEntryParams.get('los')]);
+const dlFixedEntry=!!by[dlEntryParams.get('los')]||!!by[location.hash.slice(1)];
+let dlRandomPending=!dlFixedEntry && (dlEntryParams.get('zufall')==='1'||!dlEntryParams.has('los'));
 const DL_RANDOM_URL=SITE+'?zufall=1';
 const DL_INVITATION='Ich habe bei „DEIN LEBEN“ ein Los gezogen. Welche Startbedingungen bekommst du? Zieh auch du ein Los:';
 const dlInvitationText=()=>DL_INVITATION+'\n'+DL_RANDOM_URL;
@@ -988,7 +994,7 @@ function playReveal(){
 function openReveal(force=false){
   const params=new URLSearchParams(location.search);
   const hasTicket= /^\d{5}$/.test(params.get('los')||'') && !!by[params.get('los')];
-  if(!force&&!hasTicket&&!dlRandomPending)return;
+  if(!force&&!dlRandomPending)return;
   if(!force&&!dlRandomPending){try{if(sessionStorage.getItem('dein-leben-enthüllt-'+cur.id)==='1')return}catch(e){}}
   clearTimeout(revealTimer);clearTimeout(revealCloseTimer);
   revealEl.hidden=false;revealEl.classList.remove('is-playing','is-done');
@@ -1008,5 +1014,9 @@ revealMachine.addEventListener('click',playReveal);
 document.getElementById('dl-skip').addEventListener('click',finishReveal);
 revealEl.addEventListener('keydown',e=>{if(e.key==='Escape'&&revealActive){finishReveal()}});
 document.getElementById('dl-replay').addEventListener('click',()=>openReveal(true));
-openReveal();
+if(dlRandomPending){openReveal();}
+else if(dlFixedEntry && (activePage==='los') && !matchMedia('(prefers-reduced-motion:reduce)').matches){
+ const directTicket=document.querySelector('#stage .ticket');
+ if(directTicket){directTicket.classList.add('dl-direct-reveal');directTicket.addEventListener('animationend',()=>directTicket.classList.remove('dl-direct-reveal'),{once:true});}
+}
 </script></body></html>
